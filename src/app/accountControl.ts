@@ -15,6 +15,8 @@ export interface AccountControl {
 
 export interface ReconcilerDeps {
   envAccounts: readonly AccountEnv[]
+  /** `ACCOUNT_<n>_HYPIXEL_API_KEY` by account number. Keys live only in the environment, so settings never carry them. */
+  hypixelKeys?: Readonly<Record<number, string>>
   readSettings(): Promise<AccountsSettings>
   sync(configs: AccountConfig[], opts: { start: boolean }): Promise<SyncReport>
   onChanged(report: SyncReport): Promise<void>
@@ -34,7 +36,11 @@ export class AccountReconciler implements AccountControl {
   }
 
   private async run(start: boolean): Promise<ReconcileReport> {
-    const { configs, problems } = toConfigs(mergeAccounts(this.deps.envAccounts, await this.deps.readSettings()))
+    const { configs: merged, problems } = toConfigs(mergeAccounts(this.deps.envAccounts, await this.deps.readSettings()))
+    const configs = merged.map(config => {
+      const hypixelApiKey = this.deps.hypixelKeys?.[config.id]
+      return hypixelApiKey ? { ...config, hypixelApiKey } : config
+    })
     const report = await this.deps.sync(configs, { start })
     if (report.added.length || report.removed.length || report.changed.length) await this.deps.onChanged(report)
     for (const problem of problems) this.deps.log.warn(problem)

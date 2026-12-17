@@ -131,7 +131,7 @@ async function runCommand(interaction: ChatInputCommandInteraction, ctx: AppCont
     return
   }
 
-  const gated = await commandGate(command, ctx)
+  const gated = await commandGate(command, scoped)
   if (gated) {
     await interaction.reply({ embeds: [SimpleEmbed('failure', gated)], ephemeral: true })
     return

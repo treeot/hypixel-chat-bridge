@@ -17,14 +17,14 @@ ACCOUNT_2_LABEL=Beta
 
 | Variable | Meaning |
 |---|---|
-| `ACCOUNT_2_GUILD_CHANNEL_ID` | Required. Setting it creates the account. |
+| `ACCOUNT_2_GUILD_CHANNEL_ID` | Creates the account. Without it, the other variables here are ignored, except the Hypixel API key. |
 | `ACCOUNT_2_OFFICER_CHANNEL_ID` | Optional officer chat channel. |
 | `ACCOUNT_2_RELAY_GROUP` | Optional. Accounts with the same group share chat. |
 | `ACCOUNT_2_LABEL` | Optional short name (default `G2`). |
 | `ACCOUNT_2_STAFF_ROLE_ID` | Optional. Role that may run staff commands on this guild only. |
 | `ACCOUNT_2_HYPIXEL_API_KEY` | Optional. This guild's own Hypixel API key; falls back to `HYPIXEL_API_KEY`. |
 
-A Hypixel guild API key only sees its own guild (`Target is outside this key's guild`), so give each extra guild its own `ACCOUNT_<n>_HYPIXEL_API_KEY`. Account 1 uses the global `HYPIXEL_API_KEY`, which is also the fallback for any account without its own key.
+A Hypixel guild API key only sees its own guild (`Target is outside this key's guild`), so give each extra guild its own `ACCOUNT_<n>_HYPIXEL_API_KEY`. Account 1 uses the global `HYPIXEL_API_KEY`, which is also the fallback for any account without its own key. This also works for accounts added in `/setup` or the dashboard: use the number shown for the account there as n.
 
 On first start each new account DMs the owner (`OWNER_ID`) a Microsoft sign-in code. Sign in with **that guild's** Minecraft account. The bot caches the login in the database, so redeploys don't ask again.
 
@@ -59,7 +59,7 @@ ACCOUNT_3_LABEL=Gamma
 
 Alpha and Beta see each other's chat. Gamma is bridged to its own channel only. A group with a single account relays nothing (the bridge logs a warning).
 
-Two accounts may share one Discord channel. Each line still appears there once.
+Two accounts may share one Discord channel: set both channel variables to the same ID. A line typed there is said in both guilds. In-game chat from both appears there once; add `{guild}` to the chat format in `/setup` to show which guild a line came from. To also pass chat between the guilds in game, give both accounts the same relay group.
 
 ## Commands with several accounts
 

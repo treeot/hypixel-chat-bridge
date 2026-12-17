@@ -63,6 +63,7 @@ export class Bridge {
     const log = createLogger(level, 'bridge')
 
     installGlobalHandlers(log)
+    for (const warning of env.warnings ?? []) log.warn(warning)
 
     this.store = createStore(env.databaseUrl, log.child('storage'), env.sqlitePath)
     const { info, ...repos } = createRepos(this.store)
@@ -82,6 +83,7 @@ export class Bridge {
     )
     this.accountControl = new AccountReconciler({
       envAccounts: env.accounts,
+      hypixelKeys: env.accountHypixelKeys,
       readSettings: () => this.settings.read('accounts'),
       sync: (next, opts) => this.accounts.sync(next, opts),
       onChanged: () => this.afterAccountsChanged(),
@@ -265,11 +267,10 @@ export class Bridge {
       seen.add(env.hypixelApiKey)
       keys.push({ key: env.hypixelApiKey, label: 'HYPIXEL_API_KEY' })
     }
-    for (const account of env.accounts) {
-      if (account.hypixelApiKey && !seen.has(account.hypixelApiKey)) {
-        seen.add(account.hypixelApiKey)
-        keys.push({ key: account.hypixelApiKey, label: `ACCOUNT_${account.index}_HYPIXEL_API_KEY` })
-      }
+    for (const [id, key] of Object.entries(env.accountHypixelKeys ?? {})) {
+      if (seen.has(key)) continue
+      seen.add(key)
+      keys.push({ key, label: `ACCOUNT_${id}_HYPIXEL_API_KEY` })
     }
     const registry = new HypixelKeyRegistry()
     await registry.classify(keys.map(k => k.key))

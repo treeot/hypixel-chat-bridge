@@ -11,10 +11,11 @@ import { hypixelDeps } from './requirements'
  * (`ctx.hypixel.apiKey` and `hypixelKey(ctx.env)`) resolve the account's key with no per-call-site change.
  */
 export function withAccount(ctx: AppContext, account: Account): AppContext {
-  if (ctx.minecraft === account) return ctx
-  const next: AppContext = { ...ctx, minecraft: account, discord: ctx.discord.forAccount(account.id) }
   const key = account.config?.hypixelApiKey
-  if (key && ctx.env && key !== ctx.env.hypixelApiKey) {
+  const ownKey = Boolean(key && ctx.env && key !== ctx.env.hypixelApiKey)
+  if (ctx.minecraft === account && !ownKey) return ctx
+  const next: AppContext = { ...ctx, minecraft: account, discord: ctx.discord.forAccount(account.id) }
+  if (key && ownKey) {
     next.env = { ...ctx.env, hypixelApiKey: key }
     next.hypixel = hypixelDeps(next.env, ctx.hypixel.log)
   }

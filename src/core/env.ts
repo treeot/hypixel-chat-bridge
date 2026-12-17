@@ -13,6 +13,8 @@ export class EnvError extends Error {
 /** Highest account number: account ids are stored as 1-99 (settings/accounts.ts). */
 export const MAX_ACCOUNT_NUMBER = 99
 
+const EXTRA_ACCOUNT_VARS = ['GUILD_CHANNEL_ID', 'OFFICER_CHANNEL_ID', 'RELAY_GROUP', 'LABEL', 'STAFF_ROLE_ID', 'HYPIXEL_API_KEY']
+
 export const DEFAULT_GUILDLB_URL = 'https://guildlb.com'
 
 export interface GuildLbEnv {
@@ -38,6 +40,10 @@ export interface Env {
   ownerId: string
   guildlb?: GuildLbEnv
   accounts: AccountEnv[]
+  /** Every `ACCOUNT_<n>_HYPIXEL_API_KEY` by account number, including accounts added in /setup or the dashboard. */
+  accountHypixelKeys?: Record<number, string>
+  /** Problems that don't stop the bridge; logged at startup. */
+  warnings?: string[]
   databaseUrl?: string
   sqlitePath: string
   onRailway: boolean
@@ -70,6 +76,7 @@ export const RAILWAY_MARKERS = ['RAILWAY_ENVIRONMENT', 'RAILWAY_ENVIRONMENT_NAME
 export function loadEnv(env: NodeJS.ProcessEnv = process.env): Env {
   const raw = env as Raw
   const issues: string[] = []
+  const warnings: string[] = []
 
   const field = <T>(name: string, schema: z.ZodType<T>, value: string | undefined): T | undefined => {
     const r = schema.safeParse(value)
@@ -94,16 +101,28 @@ export function loadEnv(env: NodeJS.ProcessEnv = process.env): Env {
 
   const indexes = new Set<number>()
   for (const key of Object.keys(raw)) {
-    const m = key.match(/^ACCOUNT_(\d+)_/)
-    if (m && Number(m[1]) >= 2) indexes.add(Number(m[1]))
+    const m = key.match(/^ACCOUNT_(\d+)_(.*)$/)
+    // Hosting panels keep cleared variables as empty strings; those don't define an account.
+    if (!m || blank(raw[key]) === undefined || Number(m[1]) < 2) continue
+    if (EXTRA_ACCOUNT_VARS.includes(m[2]) && !m[1].startsWith('0')) indexes.add(Number(m[1]))
+    else warnings.push(`Ignoring ${key}: not a variable the bridge knows. Check the spelling.`)
   }
   for (const n of [...indexes].filter(n => n > MAX_ACCOUNT_NUMBER).sort((a, b) => a - b)) {
     issues.push(`ACCOUNT_${n}_*: account numbers go from 2 to ${MAX_ACCOUNT_NUMBER}`)
     indexes.delete(n)
   }
+  const accountHypixelKeys: Record<number, string> = {}
   for (const n of [...indexes].sort((a, b) => a - b)) {
     const p = `ACCOUNT_${n}_`
-    const guildChannelId = required(`${p}GUILD_CHANNEL_ID`, snowflake)
+    const hypixelApiKey = unquote(optional(`${p}HYPIXEL_API_KEY`))
+    if (hypixelApiKey) accountHypixelKeys[n] = hypixelApiKey
+    if (blank(raw[`${p}GUILD_CHANNEL_ID`]) === undefined) {
+      // The account may come from /setup or the dashboard, with only its key set here. Never stop the other guilds over it.
+      const ignored = ['OFFICER_CHANNEL_ID', 'RELAY_GROUP', 'LABEL', 'STAFF_ROLE_ID'].map(s => p + s).filter(name => blank(raw[name]) !== undefined)
+      if (ignored.length) warnings.push(`Ignoring ${ignored.join(', ')}: set ${p}GUILD_CHANNEL_ID too, or set these in /setup → Accounts instead.`)
+      continue
+    }
+    const guildChannelId = optional(`${p}GUILD_CHANNEL_ID`, snowflake)
     if (!guildChannelId) continue
     accounts.push(
       strip({
@@ -113,7 +132,7 @@ export function loadEnv(env: NodeJS.ProcessEnv = process.env): Env {
         relayGroup: optional(`${p}RELAY_GROUP`),
         label: optional(`${p}LABEL`),
         staffRoleId: optional(`${p}STAFF_ROLE_ID`, snowflake),
-        hypixelApiKey: unquote(optional(`${p}HYPIXEL_API_KEY`))
+        hypixelApiKey
       })
     )
   }
@@ -158,6 +177,8 @@ export function loadEnv(env: NodeJS.ProcessEnv = process.env): Env {
     ownerId: required('OWNER_ID', snowflake),
     guildlb,
     accounts,
+    accountHypixelKeys: Object.keys(accountHypixelKeys).length ? accountHypixelKeys : undefined,
+    warnings: warnings.length ? warnings : undefined,
     databaseUrl,
     sqlitePath,
     onRailway,

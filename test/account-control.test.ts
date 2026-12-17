@@ -36,6 +36,23 @@ describe('AccountReconciler', () => {
     expect(d.onChanged).not.toHaveBeenCalled()
   })
 
+  it('gives env and /setup accounts their own Hypixel key', async () => {
+    const d = deps({
+      envAccounts: [
+        { index: 1, guildChannelId: G1 },
+        { index: 5, guildChannelId: '100000000000000005' }
+      ],
+      hypixelKeys: { 2: 'key-two', 5: 'key-five' }
+    })
+    await new AccountReconciler(d).reconcile()
+    const configs = (d.sync as ReturnType<typeof vi.fn>).mock.calls[0][0] as AccountConfig[]
+    expect(configs.map(c => [c.id, c.hypixelApiKey])).toEqual([
+      [1, undefined],
+      [2, 'key-two'],
+      [5, 'key-five']
+    ])
+  })
+
   it('calls onChanged only when something changed', async () => {
     const d = deps({ sync: vi.fn(async () => ({ ...none, added: [2] })) })
     await new AccountReconciler(d).reconcile({ start: false })

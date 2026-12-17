@@ -55,6 +55,11 @@ function keyCtx(globalKey?: string): AppContext {
 }
 
 describe('withAccount Hypixel key resolution', () => {
+  it('uses the own key of an extra account that is the default one', () => {
+    const base = { ...keyCtx('global-key'), minecraft: keyAccount(2, 'account-2-key') }
+    expect(withAccount(base, base.minecraft).hypixel.apiKey).toBe('account-2-key')
+  })
+
   it('uses the account’s own key for both ctx.hypixel and ctx.env', () => {
     const scoped = withAccount(keyCtx('global-key'), keyAccount(2, 'account-2-key'))
     expect(scoped.hypixel.apiKey).toBe('account-2-key')

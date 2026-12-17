@@ -80,6 +80,40 @@ describe('loadEnv', () => {
     expect(env.accounts[1].hypixelApiKey).toBe('key-two')
   })
 
+  it('ignores blank ACCOUNT_<n> variables left behind by a hosting panel', () => {
+    const env = loadEnv({ ...base, ACCOUNT_2_GUILD_CHANNEL_ID: '', ACCOUNT_2_LABEL: ' ', ACCOUNT_100_LABEL: '' })
+    expect(env.accounts.map(a => a.index)).toEqual([1])
+    expect(env.warnings).toBeUndefined()
+  })
+
+  it('starts with only a Hypixel key set for an account added in /setup, and keeps the key', () => {
+    const env = loadEnv({ ...base, ACCOUNT_2_HYPIXEL_API_KEY: '"key-two"' })
+    expect(env.accounts.map(a => a.index)).toEqual([1])
+    expect(env.accountHypixelKeys).toEqual({ 2: 'key-two' })
+    expect(env.warnings).toBeUndefined()
+  })
+
+  it('warns instead of failing when an extra account has settings but no guild channel', () => {
+    const env = loadEnv({ ...base, ACCOUNT_2_LABEL: 'Alt', ACCOUNT_2_RELAY_GROUP: 'main' })
+    expect(env.accounts.map(a => a.index)).toEqual([1])
+    expect(env.warnings).toEqual([expect.stringMatching(/ACCOUNT_2_RELAY_GROUP, ACCOUNT_2_LABEL: set ACCOUNT_2_GUILD_CHANNEL_ID/)])
+  })
+
+  it('warns about misspelled extra account variables', () => {
+    const env = loadEnv({ ...base, ACCOUNT_2_GUILD_CHANNEL: '423456789012345678', ACCOUNT_02_GUILD_CHANNEL_ID: '423456789012345678' })
+    expect(env.accounts.map(a => a.index)).toEqual([1])
+    expect(env.warnings).toEqual([expect.stringMatching(/ACCOUNT_2_GUILD_CHANNEL:/), expect.stringMatching(/ACCOUNT_02_GUILD_CHANNEL_ID:/)])
+  })
+
+  it('lets two accounts share one channel', () => {
+    const env = loadEnv({ ...base, ACCOUNT_2_GUILD_CHANNEL_ID: base.GUILD_CHANNEL_ID })
+    expect(env.accounts.map(a => a.guildChannelId)).toEqual([base.GUILD_CHANNEL_ID, base.GUILD_CHANNEL_ID])
+  })
+
+  it('still rejects a malformed extra guild channel', () => {
+    expect(() => loadEnv({ ...base, ACCOUNT_2_GUILD_CHANNEL_ID: 'general' })).toThrow(/ACCOUNT_2_GUILD_CHANNEL_ID: must be a Discord ID/)
+  })
+
   it('strips a matching quote pair around per-account and global Hypixel keys', () => {
     const env = loadEnv({
       ...base,

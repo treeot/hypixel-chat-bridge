@@ -39,7 +39,7 @@ The first login of each account DMs a Microsoft device code to OWNER_ID; the tok
 |---|---|---|---|
 | `RELAY_GROUP` | no | — | Relay group of account 1. Accounts with the same group share guild and officer chat across guilds. |
 | `ACCOUNT_LABEL` | no | `G1` | Short label for account 1 (max 16 characters), shown on lines relayed to other guilds. |
-| `ACCOUNT_<n>_GUILD_CHANNEL_ID` | no | — | Guild chat channel of account n (2 ≤ n ≤ 99). Setting it adds the account, and it is required for every extra account. |
+| `ACCOUNT_<n>_GUILD_CHANNEL_ID` | no | — | Guild chat channel of account n (2 ≤ n ≤ 99). Setting it adds the account. Without it, only `ACCOUNT_<n>_HYPIXEL_API_KEY` is used (for an account added in `/setup` or the dashboard). |
 | `ACCOUNT_<n>_OFFICER_CHANNEL_ID` | no | — | Officer chat channel of account n. |
 | `ACCOUNT_<n>_HYPIXEL_API_KEY` 🔒 | no | — | Hypixel API key for account n. Guild-scoped keys only see their own guild, so each guild needs its own key; falls back to the global `HYPIXEL_API_KEY` when unset. |
 | `ACCOUNT_<n>_RELAY_GROUP` | no | — | Relay group of account n. |

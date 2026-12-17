@@ -115,7 +115,7 @@ export const ENV_VARS: readonly EnvVarDoc[] = [
     group: 'accounts',
     required: false,
     readBy: 'bridge',
-    description: 'Guild chat channel of account n (2 ≤ n ≤ 99). Setting it adds the account, and it is required for every extra account.'
+    description: 'Guild chat channel of account n (2 ≤ n ≤ 99). Setting it adds the account. Without it, only `ACCOUNT_<n>_HYPIXEL_API_KEY` is used (for an account added in `/setup` or the dashboard).'
   },
   { name: 'ACCOUNT_<n>_OFFICER_CHANNEL_ID', group: 'accounts', required: false, readBy: 'bridge', description: 'Officer chat channel of account n.' },
   {
